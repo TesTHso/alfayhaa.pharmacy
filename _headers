@@ -1,0 +1,4 @@
+/admin.html
+  X-Robots-Tag: noindex
+/api/*
+  Cache-Control: no-store

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>لوحة الإدارة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Cairo,sans-serif;background:#eef5f1;color:#0a0f0d;padding:14px}
+.w{max-width:720px;margin:auto}h1{color:#06341f;font-size:1.4rem}h3{color:#0b5a36;margin:0 0 10px}
+.c{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 18px rgba(6,52,31,.08)}
+label{display:block;font-size:.85rem;margin:8px 0 2px;color:#444}
+input,textarea,select{width:100%;padding:10px;border:1px solid #cfe0d6;border-radius:10px;font:inherit}
+textarea{min-height:70px}.ltr{direction:ltr;text-align:left}
+button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:10px 20px;background:#06341f;color:#fff;cursor:pointer;margin:6px 4px 0 0}
+button.s{background:#e3f4fb;color:#06341f}button.d{background:#fde8e8;color:#a00}
+.row{border:1px dashed #bcd;border-radius:12px;padding:10px;margin-top:10px}
+#m{position:sticky;bottom:10px;background:#06341f;color:#fff;border-radius:99px;padding:10px;text-align:center;display:none}
+#pv{max-width:220px;background:#fff;border:1px solid #ddd;border-radius:12px}
+</style></head><body><div class="w">
+<div id="lo" class="c"><h1>تسجيل دخول الإدارة</h1><label>كلمة المرور</label><input type="password" id="pw" class="ltr" autocomplete="current-password"><button id="go">دخول</button><p id="le" style="color:#a00"></p></div>
+<div id="ed" style="display:none">
+<h1>لوحة إدارة صيدلية الفيحاء</h1>
+<div class="c"><h3>الشعار الرسمي</h3><img id="pv" src="/api/logo" onerror="this.onerror=null;this.src='/assets/logo.jpg'"><br><input type="file" id="lf" accept="image/png,image/jpeg,image/webp"><button id="lu">رفع الشعار</button><button class="d" id="lr">العودة للشعار الأصلي</button></div>
+<div class="c"><h3>النصوص</h3><div id="tx"></div></div>
+<div class="c"><h3>الخريطة</h3><label>خط العرض Latitude</label><input class="ltr" id="lat" placeholder="مثال: 31.0xxx"><label>خط الطول Longitude</label><input class="ltr" id="lng" placeholder="مثال: 46.2xxx"><p style="font-size:.8rem">إن تُركت فارغة تُستخدم الخريطة بحسب نص العنوان (تقريبي). افتح المكان في خرائط Google واضغط مطولاً لنسخ الإحداثيات.</p></div>
+<div class="c"><h3>الأرقام</h3><div id="ph"></div><button class="s" id="ap">+ إضافة رقم</button></div>
+<div class="c"><h3>الحسابات الرسمية</h3><div id="sc"></div><button class="s" id="as">+ إضافة حساب</button></div>
+<button id="sv" style="width:100%;font-size:1.1rem">حفظ التغييرات</button><button class="s" id="lx">خروج</button>
+<div id="m"></div></div></div>
+<script src="/js/common.js"></script>
+<script>
+const $=id=>document.getElementById(id);let S,P=sessionStorage.ap||'';
+const T=[['nameAr','اسم الصيدلية (عربي)'],['nameEn','اسم الصيدلية (English)'],['tagAr','العبارة (عربي)'],['tagEn','العبارة (English)'],['aboutAr','التعريف (عربي)','t'],['aboutEn','التعريف (English)','t'],['addressAr','العنوان (عربي)','t'],['addressEn','العنوان (English)','t']];
+const msg=t=>{const m=$('m');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',2500)};
+const H=()=>({'x-admin-password':P});
+async function login(){const r=await fetch('/api/auth',{method:'POST',headers:H()});if(r.ok){sessionStorage.ap=P;start()}else{$('le').textContent='كلمة المرور غير صحيحة';P=''}}
+$('go').onclick=()=>{P=$('pw').value;login()};
+async function start(){S=(await loadSettings())||await loadDefaults();$('lo').style.display='none';$('ed').style.display='block';draw()}
+function draw(){
+ $('tx').innerHTML=T.map(([k,l,t])=>`<label>${l}</label>${t?`<textarea data-k="${k}">${esc(S[k])}</textarea>`:`<input data-k="${k}" value="${esc(S[k])}">`}`).join('');
+ $('lat').value=S.lat||'';$('lng').value=S.lng||'';
+ $('ph').innerHTML=S.phones.map((p,i)=>`<div class="row"><label>الاسم (عربي)</label><input data-p="${i}" data-f="labelAr" value="${esc(p.labelAr)}"><label>الاسم (English)</label><input data-p="${i}" data-f="labelEn" value="${esc(p.labelEn)}"><label>الرقم</label><input class="ltr" data-p="${i}" data-f="number" value="${esc(p.number)}"><button class="d" data-dp="${i}">حذف</button></div>`).join('');
+ $('sc').innerHTML=S.socials.map((s,i)=>`<div class="row"><label>النوع</label><select data-s="${i}" data-f="type">${['facebook','instagram','tiktok','whatsapp','telegram','link'].map(t=>`<option ${t==s.type?'selected':''}>${t}</option>`).join('')}</select><label>الاسم الظاهر</label><input data-s="${i}" data-f="label" value="${esc(s.label)}"><label>الرابط (https://...)</label><input class="ltr" data-s="${i}" data-f="url" value="${esc(s.url)}"><button class="d" data-ds="${i}">حذف</button></div>`).join('');
+ document.querySelectorAll('[data-dp]').forEach(b=>b.onclick=()=>{collect();S.phones.splice(b.dataset.dp,1);draw()});
+ document.querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>{collect();S.socials.splice(b.dataset.ds,1);draw()});
+}
+function collect(){
+ document.querySelectorAll('[data-k]').forEach(e=>S[e.dataset.k]=e.value.trim());
+ S.lat=$('lat').value.trim();S.lng=$('lng').value.trim();
+ document.querySelectorAll('[data-p]').forEach(e=>S.phones[e.dataset.p][e.dataset.f]=e.value.trim());
+ document.querySelectorAll('[data-s]').forEach(e=>S.socials[e.dataset.s][e.dataset.f]=e.value.trim());
+}
+$('ap').onclick=()=>{collect();S.phones.push({labelAr:'',labelEn:'',number:''});draw()};
+$('as').onclick=()=>{collect();S.socials.push({type:'link',label:'',url:''});draw()};
+$('sv').onclick=async()=>{collect();
+ for(const s of S.socials){if(s.url&&!/^https?:\/\//i.test(s.url))return msg('الرابط يجب أن يبدأ بـ https://')}
+ const r=await fetch('/api/settings',{method:'POST',headers:H(),body:JSON.stringify(S)});
+ msg(r.ok?'تم الحفظ ✓':'فشل الحفظ: تأكد من ربط KV')};
+$('lu').onclick=()=>{const f=$('lf').files[0];if(!f)return msg('اختر صورة أولاً');if(f.size>2000000)return msg('الحجم أكبر من 2MB');
+ const rd=new FileReader();rd.onload=async()=>{const r=await fetch('/api/logo',{method:'POST',headers:H(),body:rd.result});msg(r.ok?'تم رفع الشعار ✓':'فشل الرفع');if(r.ok)$('pv').src='/api/logo?'+Date.now()};rd.readAsDataURL(f)};
+$('lr').onclick=async()=>{await fetch('/api/logo',{method:'DELETE',headers:H()});$('pv').src='/assets/logo.jpg';msg('تمت الاستعادة')};
+$('lx').onclick=()=>{sessionStorage.clear();location.reload()};
+if(P)login();
+</script></body></html>
